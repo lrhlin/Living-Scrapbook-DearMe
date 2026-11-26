@@ -25,6 +25,7 @@ ET.register_namespace("", NS)
 PAGE_W, PAGE_H = 900, 1200
 MARGIN, BOTTOM, LINE_HEIGHT = 72, 1110, 31
 ROW_HEIGHT, ROW_GAP, COL_GAP = 252, 22, 28
+FEATURE_HEIGHT = 420
 THEME_ROW_HEIGHT = {"minimal": 470, "botanical": 490, "celebration": 500, "travel": 460, "cozy": 500, "vintage": 490}
 SAMPLES = {"cat": "Tabby cat", "tree": "Christmas tree", "school": "School building"}
 ID_PATTERN = r"[a-f0-9]{32}"
@@ -154,7 +155,6 @@ def wrap_text(text: str, width: float, size: int = 20, title: bool = False) -> l
 def paginate(title: str, text: str, sticker_count: int, theme_id: str = "minimal") -> list[dict]:
     title_lines = wrap_text(title, PAGE_W - 2 * MARGIN, 33, True)
     start_y = (168 if theme_id == "celebration" else 143) + len(title_lines) * 40
-    lines = wrap_text(text, PAGE_W - 2 * MARGIN - 12)
     rows = [list(range(i, min(i + 2, sticker_count))) for i in range(0, sticker_count, 2)]
     row_height = THEME_ROW_HEIGHT.get(theme_id, ROW_HEIGHT)
     pages: list[dict] = []
@@ -167,8 +167,28 @@ def paginate(title: str, text: str, sticker_count: int, theme_id: str = "minimal
         return page, start_y
 
     page, cursor = new_page()
+    # Give the opening paragraph a narrow editorial column beside a featured photo pair.
+    # The remaining words keep flowing through the existing paginated text blocks.
+    remaining_text = text
+    row_index = 0
+    if rows and (text.strip() or 3 <= sticker_count <= 4):
+        featured_lines = []
+        if text.strip():
+            first_paragraph, separator, later_paragraphs = text.partition("\n\n")
+            intro_lines = wrap_text(first_paragraph, 326, 18)
+            featured_lines = intro_lines[:6]
+            remainder = " ".join(intro_lines[6:])
+            remaining_text = "\n\n".join(part for part in (remainder, later_paragraphs if separator else "") if part)
+        feature_count = min(4, sticker_count) if sticker_count >= 3 else min(2, sticker_count)
+        if featured_lines or feature_count >= 3:
+            page["blocks"].append({"type": "feature", "x": MARGIN, "y": cursor,
+                                   "height": FEATURE_HEIGHT, "lines": featured_lines,
+                                   "indices": list(range(feature_count)), "with_text": bool(text.strip())})
+            row_index = (feature_count + 1) // 2
+            cursor += FEATURE_HEIGHT + ROW_GAP
+    lines = wrap_text(remaining_text, PAGE_W - 2 * MARGIN - 12)
     full_capacity = int((BOTTOM - start_y) // LINE_HEIGHT)
-    line_index = row_index = 0
+    line_index = 0
     while line_index < len(lines) or row_index < len(rows):
         if line_index < len(lines):
             capacity = int((BOTTOM - cursor) // LINE_HEIGHT)
@@ -278,6 +298,149 @@ def _sticker_placements(theme_id: str, count: int, y: float, height: float) -> l
                 {"x": 88, "y": y + 8, "width": 336, "height": height - 16, "shape": "rounded", "rotation": -1},
                 {"x": 474, "y": y + 8, "width": 336, "height": height - 58, "shape": "diamond", "rotation": 1},
             ])
+
+
+def _feature_placements(theme_id: str, count: int, y: float, with_text: bool = True) -> list[dict]:
+    """Editorial opening spread: one anchor image with a smaller supporting image."""
+    if not with_text and count == 3:
+        layouts = {
+            "minimal": [
+                {"x": 82, "y": y + 20, "width": 350, "height": 360, "shape": "rounded", "rotation": -1},
+                {"x": 468, "y": y + 10, "width": 350, "height": 360, "shape": "rounded", "rotation": 1},
+                {"x": 270, "y": y + 390, "width": 360, "height": 330, "shape": "rounded", "rotation": -1},
+            ],
+            "botanical": [
+                {"x": 90, "y": y + 28, "width": 320, "height": 365, "shape": "arch", "rotation": -2},
+                {"x": 492, "y": y + 18, "width": 300, "height": 350, "shape": "ellipse", "rotation": 2},
+                {"x": 294, "y": y + 390, "width": 312, "height": 330, "shape": "diamond", "rotation": 1},
+            ],
+            "celebration": [
+                {"x": 90, "y": y + 28, "width": 320, "height": 365, "shape": "arch", "rotation": -2},
+                {"x": 492, "y": y + 18, "width": 300, "height": 350, "shape": "diamond", "rotation": 2},
+                {"x": 294, "y": y + 390, "width": 312, "height": 330, "shape": "arch", "rotation": 1},
+            ],
+            "travel": [
+                {"x": 88, "y": y + 24, "width": 360, "height": 295, "shape": "postcard", "rotation": -1},
+                {"x": 454, "y": y + 30, "width": 356, "height": 286, "shape": "postcard", "rotation": 1},
+                {"x": 256, "y": y + 365, "width": 390, "height": 300, "shape": "postcard", "rotation": -1},
+            ],
+            "cozy": [
+                {"x": 92, "y": y + 15, "width": 314, "height": 385, "shape": "polaroid", "rotation": -3},
+                {"x": 498, "y": y + 18, "width": 308, "height": 380, "shape": "polaroid", "rotation": 3},
+                {"x": 288, "y": y + 385, "width": 324, "height": 346, "shape": "polaroid", "rotation": -1},
+            ],
+            "vintage": [
+                {"x": 88, "y": y + 25, "width": 330, "height": 365, "shape": "ellipse", "rotation": -1},
+                {"x": 482, "y": y + 18, "width": 320, "height": 350, "shape": "ellipse", "rotation": 2},
+                {"x": 285, "y": y + 384, "width": 330, "height": 332, "shape": "ellipse", "rotation": -2},
+            ],
+        }
+        return layouts.get(theme_id, layouts["minimal"])
+    if not with_text and count == 4:
+        shapes = {
+            "minimal": ["rounded"] * 4, "botanical": ["arch", "ellipse", "diamond", "ellipse"],
+            "celebration": ["arch", "diamond", "arch", "diamond"], "travel": ["postcard"] * 4,
+            "cozy": ["polaroid"] * 4, "vintage": ["ellipse"] * 4,
+        }
+        positions = [(95, y + 14, 326, 318), (480, y + 22, 330, 300),
+                     (92, y + 377, 330, 305), (478, y + 368, 332, 315)]
+        return [{"x": x, "y": top, "width": width, "height": height, "shape": shape,
+                 "rotation": (-2 if index % 2 == 0 else 2)}
+                for index, ((x, top, width, height), shape)
+                in enumerate(zip(positions, shapes.get(theme_id, shapes["minimal"])))]
+    if count == 1:
+        solo = {
+            "minimal": {"x": 410, "y": y + 12, "width": 360, "height": 370, "shape": "rounded", "rotation": 1},
+            "botanical": {"x": 458, "y": y + 8, "width": 292, "height": 390, "shape": "arch", "rotation": -2},
+            "celebration": {"x": 462, "y": y + 14, "width": 286, "height": 382, "shape": "arch", "rotation": 2},
+            "travel": {"x": 408, "y": y + 48, "width": 372, "height": 300, "shape": "postcard", "rotation": -1},
+            "cozy": {"x": 434, "y": y + 7, "width": 290, "height": 398, "shape": "polaroid", "rotation": -3},
+            "vintage": {"x": 458, "y": y + 16, "width": 276, "height": 362, "shape": "ellipse", "rotation": -1},
+        }
+        return [solo.get(theme_id, solo["minimal"])]
+    if count == 3:
+        layouts = {
+            "minimal": [
+                {"x": 421, "y": y + 15, "width": 207, "height": 354, "shape": "rounded", "rotation": 1},
+                {"x": 646, "y": y + 15, "width": 148, "height": 155, "shape": "rounded", "rotation": -2},
+                {"x": 646, "y": y + 206, "width": 148, "height": 154, "shape": "rounded", "rotation": 3},
+            ],
+            "botanical": [
+                {"x": 425, "y": y + 15, "width": 203, "height": 354, "shape": "arch", "rotation": -2},
+                {"x": 646, "y": y + 14, "width": 148, "height": 155, "shape": "ellipse", "rotation": 3},
+                {"x": 646, "y": y + 206, "width": 148, "height": 154, "shape": "diamond", "rotation": -3},
+            ],
+            "celebration": [
+                {"x": 425, "y": y + 18, "width": 203, "height": 352, "shape": "arch", "rotation": 2},
+                {"x": 646, "y": y + 14, "width": 148, "height": 155, "shape": "diamond", "rotation": -3},
+                {"x": 646, "y": y + 206, "width": 148, "height": 154, "shape": "arch", "rotation": -2},
+            ],
+            "travel": [
+                {"x": 418, "y": y + 35, "width": 212, "height": 300, "shape": "postcard", "rotation": -1},
+                {"x": 646, "y": y + 8, "width": 148, "height": 155, "shape": "postcard", "rotation": 2},
+                {"x": 646, "y": y + 190, "width": 148, "height": 155, "shape": "postcard", "rotation": -2},
+            ],
+            "cozy": [
+                {"x": 420, "y": y + 12, "width": 212, "height": 356, "shape": "polaroid", "rotation": -3},
+                {"x": 647, "y": y + 14, "width": 148, "height": 166, "shape": "polaroid", "rotation": 3},
+                {"x": 645, "y": y + 196, "width": 150, "height": 166, "shape": "polaroid", "rotation": -2},
+            ],
+            "vintage": [
+                {"x": 426, "y": y + 18, "width": 206, "height": 350, "shape": "ellipse", "rotation": -1},
+                {"x": 647, "y": y + 14, "width": 146, "height": 155, "shape": "ellipse", "rotation": 3},
+                {"x": 647, "y": y + 204, "width": 146, "height": 154, "shape": "ellipse", "rotation": -3},
+            ],
+        }
+        return layouts.get(theme_id, layouts["minimal"])
+    if count == 4:
+        positions = [
+            (426, y + 17, 190, 166), (632, y + 10, 158, 174),
+            (429, y + 216, 179, 158), (620, y + 213, 170, 162),
+        ]
+        shapes = {
+            "minimal": ["rounded"] * 4,
+            "botanical": ["arch", "ellipse", "diamond", "ellipse"],
+            "celebration": ["arch", "diamond", "arch", "diamond"],
+            "travel": ["postcard"] * 4,
+            "cozy": ["polaroid"] * 4,
+            "vintage": ["ellipse"] * 4,
+        }
+        rotations = {"minimal": [1, -2, -2, 3], "botanical": [-2, 3, 2, -3],
+                     "celebration": [2, -3, -2, 3], "travel": [-1, 2, -2, 1],
+                     "cozy": [-3, 3, 2, -2], "vintage": [-1, 3, 2, -3]}
+        selected_shapes = shapes.get(theme_id, shapes["minimal"])
+        selected_rotations = rotations.get(theme_id, rotations["minimal"])
+        return [{"x": x, "y": top, "width": width, "height": height,
+                 "shape": shape, "rotation": rotation}
+                for (x, top, width, height), shape, rotation
+                in zip(positions, selected_shapes, selected_rotations)]
+    layouts = {
+        "minimal": [
+            {"x": 438, "y": y + 12, "width": 314, "height": 290, "shape": "rounded", "rotation": 1},
+            {"x": 637, "y": y + 202, "width": 126, "height": 122, "shape": "rounded", "rotation": -4},
+        ],
+        "botanical": [
+            {"x": 452, "y": y + 10, "width": 244, "height": 300, "shape": "arch", "rotation": -2},
+            {"x": 650, "y": y + 194, "width": 126, "height": 124, "shape": "ellipse", "rotation": 4},
+        ],
+        "celebration": [
+            {"x": 460, "y": y + 18, "width": 266, "height": 288, "shape": "arch", "rotation": 2},
+            {"x": 644, "y": y + 208, "width": 130, "height": 128, "shape": "diamond", "rotation": 5},
+        ],
+        "travel": [
+            {"x": 412, "y": y + 30, "width": 364, "height": 234, "shape": "postcard", "rotation": -1},
+            {"x": 626, "y": y + 204, "width": 146, "height": 132, "shape": "postcard", "rotation": 3},
+        ],
+        "cozy": [
+            {"x": 434, "y": y + 12, "width": 254, "height": 304, "shape": "polaroid", "rotation": -3},
+            {"x": 637, "y": y + 172, "width": 153, "height": 166, "shape": "polaroid", "rotation": 4},
+        ],
+        "vintage": [
+            {"x": 456, "y": y + 14, "width": 258, "height": 274, "shape": "ellipse", "rotation": -1},
+            {"x": 649, "y": y + 196, "width": 126, "height": 132, "shape": "ellipse", "rotation": 5},
+        ],
+    }
+    return layouts.get(theme_id, layouts["minimal"])[:count]
 
 
 def _draw_sticker(root: ET.Element, defs: ET.Element, entry: dict, artwork: list[ET.Element],
@@ -416,10 +579,20 @@ def page_svg(entry: dict, layout: dict, index: int, artwork: list[ET.Element]) -
     _node(root, "line", {"x1": MARGIN, "y1": line_top, "x2": PAGE_W - MARGIN,
                           "y2": date_y + (32 if theme_id == "celebration" else 20), "stroke": theme["accent"], "stroke-width": 1.5})
     for block in layout["blocks"]:
-        if block["type"] == "text":
+        if block["type"] in {"text", "feature"}:
+            x = block.get("x", MARGIN)
+            font_size = 18 if block["type"] == "feature" else 20
+            line_height = 29 if block["type"] == "feature" else LINE_HEIGHT
+            family = "Georgia, serif" if theme_id in {"botanical", "cozy", "vintage"} else "Arial, sans-serif"
+            style = {"font-family": family, "font-size": font_size, "fill": theme["text"]}
             for line_no, line in enumerate(block["lines"]):
-                _node(root, "text", {"x": MARGIN, "y": block["y"] + 22 + line_no * LINE_HEIGHT,
-                                      "font-family": "Arial, sans-serif", "font-size": 20, "fill": theme["text"]}, line)
+                if line:
+                    _node(root, "text", {**style, "x": x, "y": block["y"] + 22 + line_no * line_height}, line)
+            if block["type"] == "feature":
+                for sticker_index, placement in zip(block["indices"], _feature_placements(
+                    theme_id, len(block["indices"]), block["y"], block.get("with_text", True)
+                )):
+                    _draw_sticker(root, defs, entry, artwork, sticker_index, index, theme, theme_id, placement)
             continue
         indices = block["indices"]
         placements = _sticker_placements(theme_id, len(indices), block["y"], block["height"])
