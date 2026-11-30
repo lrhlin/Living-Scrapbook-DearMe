@@ -9,3 +9,7 @@ __pycache__/
 uploads/
 *.egg-info/
 dist/
+
+# Local desktop metadata and layout review renders
+.DS_Store
+artifacts/handmade-layout/

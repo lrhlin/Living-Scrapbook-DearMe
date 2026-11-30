@@ -20,13 +20,19 @@ On a new machine, run `tools/node_modules/.bin/bob chat` to review the Bob Shell
 
 1. Open **My scrapbook** and select stickers from your library or the supplied samples.
 2. Add your words, a date and an optional title.
-3. Click **Add**. The app wraps the text, arranges stickers in rows and continues onto additional pages as needed.
+3. Click **Add**. The app writes your words directly on textured paper and tucks silhouette-shaped stickers around them, continuing onto additional pages as needed.
 
 You can create entries with words, stickers or both. The composer supports up to 50 stickers and 20,000 characters per entry, with local page layout.
 
 Choose Minimal, Botanical, Celebration, Travel, Cozy or Vintage for the page design. You can write your story yourself or use **Draft my story** to turn notes into editable text with Bob. Personal writing style uses 1–5 journal samples for that draft.
 
-Saved entries appear under **Pages to come back to**. Open one to browse its pages, read the text, download a page as SVG or PNG, or download the complete entry as a ZIP. Each entry keeps its text, sticker snapshots and exports in `backend/uploads/scrapbook`.
+With an OpenAI key, **Page handwriting** defaults to image handwriting: OpenAI draws the title and each passage with varied pen strokes, spacing and baselines. A separate transcription check compares the image with your original words. Passages that pass use the generated ink; other passages use font handwriting. Unchanged passages are cached locally. Expand **Handwriting passages** to rewrite one passage, or choose **Edit words** to revise the text and save a new version.
+
+Without an OpenAI key, pages use Caveat for English handwriting and LXGW WenKai for Chinese. You can also select **Font handwriting** in the composer. Fibrous paper texture, gently tilted handwriting and small doodles give each style a handmade feel. Stickers sit directly on the page in their original silhouettes, with an occasional small piece of tape and plenty left loose. Use **Make a handmade copy** in a saved entry to compose a fresh version from its saved words and sticker snapshots.
+
+Saved entries appear under **Pages to come back to**. Open one to browse its pages, select the original text, download a searchable PDF, download a page as SVG or PNG, or download the complete entry as a ZIP. Each entry keeps its text, sticker snapshots and exports in `backend/uploads/scrapbook`. Handwriting images and transcription results are cached in `backend/uploads/handwriting`.
+
+Use **Delete** on a saved entry card or **Delete entry** in its page viewer to remove it. In **My sticker library**, use **Delete sticker** to remove an individual sticker. The notification offers **Undo** for 12 seconds. Saved pages keep their sticker snapshots. Deleted entries are retained in `backend/uploads/scrapbook/.trash`; deleted stickers are marked in their generation's `job.json`, with artwork retained for restoration.
 
 Use **Use in scrapbook** in the Studio or sticker library to select a sticker for your next entry. The composer also includes sticker search and filters for your creations and samples.
 
@@ -45,10 +51,15 @@ OpenAI uses **gpt-image-2.6-sunburst**, high quality, at **1024 × 1024** pixels
 ```text
 Photo → OpenAI bordered PNG → sticker library
 Photo → Bob SVG illustration → shape-based border → PNG → sticker library
-Words + selected stickers → local page layout → saved scrapbook → SVG / PNG / ZIP
+Words → OpenAI handwriting + transcription check, or bundled fonts
+Lettering + selected stickers → local page layout → SVG / PNG / searchable PDF / ZIP
 ```
 
 FastAPI serves the local HTML, CSS and JavaScript interface, handles background sticker jobs, and stores the library and scrapbook on disk. The selected provider creates stickers; Bob handles story drafts and chapter narratives. Scrapbook SVG exports embed raster stickers as PNG data and retain Bob stickers as vector shapes.
+
+Image handwriting uses the configured OpenAI image model, high quality, at 1536 × 1024 or 1024 × 1536. Transcription uses **gpt-4.1-mini**. Each new passage makes one image request and one transcription request; **Rewrite this passage** generates just that passage again. Reported API usage is saved with the entry's handwriting metadata. Bob continues to handle optional story drafts and SVG stickers.
+
+Handwriting fonts and their Open Font Licenses are bundled in `backend/app/static/fonts`. Font lettering becomes vector paths through resvg; generated ink is embedded as transparent PNG. A selectable text layer overlays the page in the browser, SVG and PDF. The PDF combines the rendered page with invisible Unicode text; the entry transcript and ZIP also preserve the original words.
 
 | Location | Responsibility |
 | --- | --- |
@@ -57,6 +68,8 @@ FastAPI serves the local HTML, CSS and JavaScript interface, handles background 
 | `backend/app/services/bob_client.py` | Bob Shell requests, streamed responses and usage |
 | `backend/app/services/object_extractor.py` | Illustration prompts and SVG/PNG workflow |
 | `backend/app/services/openai_stickers.py` | Reference image edits and transparent PNG stickers |
+| `backend/app/services/handwriting.py` | Handwriting images, transcription checks and passage cache |
+| `backend/app/services/page_text.py` | Selectable text positioning and searchable PDF export |
 | `backend/app/services/svg_stickers.py` | Vector validation and border generation |
 | `backend/app/services/studio_jobs.py` | Generation queue and saved jobs |
 | `tools/render-svg.cjs` | PNG rendering with resvg |
@@ -78,6 +91,8 @@ Copy `backend/.env.example` to `backend/.env` for overrides:
 | `OPENAI_IMAGE_MODEL` | Image model; default gpt-image-2.6-sunburst |
 | `OPENAI_IMAGE_QUALITY` | Image quality; default high |
 | `OPENAI_TIMEOUT_SECONDS` | Image request timeout; default 300 seconds |
+| `HANDWRITING_MODE` | auto (default), fonts or image; auto uses images when an OpenAI key is available |
+| `OPENAI_HANDWRITING_CHECK_MODEL` | Transcription model; default gpt-4.1-mini |
 | `BOB_API_KEY` | Inference-scoped Bob key; defaults to reading bobkey.txt |
 | `BOB_KEY_FILE` | Key-file path |
 | `BOB_CLI_PATH` | Bob executable; defaults to the pinned local installation |
