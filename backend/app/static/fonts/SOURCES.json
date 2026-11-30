@@ -1,0 +1,16 @@
+{
+  "fonts": [
+    {
+      "file": "Caveat-Regular.ttf",
+      "source": "https://github.com/googlefonts/caveat",
+      "license": "Caveat-OFL.txt",
+      "sha256": "7af58d70e539c9195cc328617a68c9961ed804a4404b0b818989ba7c013e8776"
+    },
+    {
+      "file": "LXGWWenKai-Regular.ttf",
+      "source": "https://github.com/lxgw/LxgwWenKai",
+      "license": "LXGWWenKai-OFL.txt",
+      "sha256": "2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b"
+    }
+  ]
+}

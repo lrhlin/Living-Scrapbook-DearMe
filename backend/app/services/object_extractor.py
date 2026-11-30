@@ -20,12 +20,13 @@ STYLES = {
 STYLE_ALIASES = {"collage": "paper", "vintage": "paper", "watercolor": "soft", "lineart": "ink"}
 
 
-async def render_svg(source: Path, destination: Path) -> None:
+async def render_svg(source: Path, destination: Path, *, outline_text: bool = False) -> None:
     node = shutil.which("node")
     if not node:
         raise BobError("Node.js is required to render the sticker preview. Run ./start-local.sh.")
     process = await asyncio.create_subprocess_exec(
         node, str(PROJECT_ROOT / "tools/render-svg.cjs"), str(source), str(destination),
+        *(["--outline-text"] if outline_text else []),
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
     try:
