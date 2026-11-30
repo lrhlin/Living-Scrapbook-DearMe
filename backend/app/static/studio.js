@@ -30,9 +30,17 @@ async function api(path,options) {
   if (!response.ok) throw new Error(typeof body.detail==='string'?body.detail:'Please try again.');
   return body;
 }
-function toast(message) {
-  $('#toast').textContent=message;$('#toast').hidden=false;
-  clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>{$('#toast').hidden=true;},4000);
+function toast(message,undo) {
+  const notice=$('#toast');notice.replaceChildren(el('span',{text:message}));notice.hidden=false;
+  if(undo) {
+    const button=el('button',{type:'button',text:'Undo'});
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try {await undo();} catch(error){toast(error.message);}
+    });
+    notice.append(button);
+  }
+  clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>{notice.hidden=true;},undo?12000:4000);
 }
 function showError(message) {$('#generation-error').textContent=message;$('#generation-error').hidden=false;}
 function selectProvider(value) {
@@ -111,7 +119,24 @@ function stickerCard(sticker,options={}) {
     use.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('scrapbook:pick',{detail:options.stickerId})));
     info.append(use);
   }
-  return el('article',{class:'result-card'},[el('div',{class:'sticker-preview'},[image]),info]);
+  if (options.jobId) {
+    const remove=el('button',{type:'button',class:'delete-button',text:'Delete sticker','aria-label':'Delete sticker '+sticker.label});
+    remove.addEventListener('click',async()=>{
+      remove.disabled=true;
+      const index=options.stickerId.split(':')[2],path='/jobs/'+options.jobId+'/stickers/'+index;
+      try {
+        await api(path,{method:'DELETE'});
+        for(const card of document.querySelectorAll('[data-sticker-id]'))if(card.dataset.stickerId===options.stickerId)card.remove();
+        window.dispatchEvent(new CustomEvent('scrapbook:sticker-deleted',{detail:options.stickerId}));
+        await loadLibrary();
+        toast('Sticker deleted.',async()=>{
+          await api(path+'/restore',{method:'POST'});await loadLibrary();toast('Sticker restored.');
+        });
+      } catch(error){remove.disabled=false;toast(error.message);}
+    });
+    info.append(remove);
+  }
+  return el('article',{class:'result-card',...(options.stickerId?{'data-sticker-id':options.stickerId}:{})},[el('div',{class:'sticker-preview'},[image]),info]);
 }
 function showResults(jobs) {
   const cards=[],models=new Set();let bobcoins=0,seconds=0,tokens=0;
@@ -120,7 +145,7 @@ function showResults(jobs) {
       el('div',{class:'sticker-preview'},[el('img',{src:job.source_image_url,alt:'Original reference photo: '+job.photo_name})]),
       el('div',{class:'result-info'},[el('h3',{text:job.photo_name||'Your original photo'}),el('p',{text:'The moment this sticker started with.'})])
     ]));
-    cards.push(...job.result.objects.map((obj,index)=>stickerCard(obj,{stickerId:'job:'+job.id+':'+index})));
+    cards.push(...job.result.objects.flatMap((obj,index)=>obj.deleted?[]:[stickerCard(obj,{stickerId:'job:'+job.id+':'+index})]));
     const usage=job.result.usage||{};
     models.add(usage.model||providerNames[job.provider||'bob']);
     if (typeof usage.bobcoins==='number') bobcoins+=usage.bobcoins;
@@ -226,7 +251,7 @@ async function loadExamples() {
 async function loadLibrary() {
   try {
     const jobs=(await api('/jobs')).filter(job=>job.status==='done'&&job.result);
-    const cards=jobs.flatMap(job=>job.result.objects.map((obj,index)=>stickerCard(obj,{jobId:job.id,stickerId:'job:'+job.id+':'+index,date:new Date(job.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '+(styleNames[job.style]||job.style)})));
+    const cards=jobs.flatMap(job=>job.result.objects.flatMap((obj,index)=>obj.deleted?[]:[stickerCard(obj,{jobId:job.id,stickerId:'job:'+job.id+':'+index,date:new Date(job.created_at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '+(styleNames[job.style]||job.style)})]));
     $('#library-grid').replaceChildren(...cards);$('#library-empty').hidden=cards.length>0;
     $('#library-count').textContent=cards.length;
     window.dispatchEvent(new Event('scrapbook:stickers-updated'));

@@ -55,6 +55,15 @@ def list_jobs() -> list[dict]:
     return jobs
 
 
+def set_sticker_deleted(job: dict, index: int, deleted: bool) -> dict:
+    objects = job.get("result", {}).get("objects", [])
+    if job["status"] != "done" or not 0 <= index < len(objects):
+        raise ValueError("Sticker not found")
+    objects[index]["deleted"] = deleted
+    _save(job)
+    return {"id": f"job:{job['id']}:{index}", "label": objects[index]["label"], "deleted": deleted}
+
+
 def normalize_image(content: bytes, destination: Path) -> None:
     try:
         with Image.open(BytesIO(content)) as source:

@@ -20,7 +20,7 @@
   function updateControls() {
     const amount=book.selected.size;
     for (const button of document.querySelectorAll('.template-option')) button.disabled=book.busy;
-    for (const button of document.querySelectorAll('#handmade-copy-button,#edit-entry-words,#new-entry-button')) button.disabled=book.busy;
+    for (const button of document.querySelectorAll('#handmade-copy-button,#edit-entry-words,#new-entry-button,#delete-entry-button,.delete-saved-entry')) button.disabled=book.busy;
     for (const button of document.querySelectorAll('.handwriting-retry')) button.disabled=book.busy||!book.handwritingReady;
     $('#selected-sticker-count').textContent=amount+' selected';
     $('#clear-sticker-selection').disabled=book.busy||!amount;
@@ -127,8 +127,27 @@
         ])
       ]);
       button.addEventListener('click',async()=>{try {openEntry(await bookApi('/entries/'+entry.id));} catch(e){error(e.message);}});
-      return button;
+      const remove=el('button',{type:'button',class:'delete-button delete-saved-entry',text:'Delete','aria-label':'Delete entry '+entry.title});
+      remove.disabled=book.busy;remove.addEventListener('click',()=>deleteEntry(entry,remove));
+      return el('div',{class:'saved-entry-item'},[button,remove]);
     }));
+  }
+  async function deleteEntry(entry,button) {
+    if(book.busy)return;
+    button.disabled=true;
+    try {
+      await bookApi('/entries/'+entry.id,{method:'DELETE'});
+      if(book.current?.id===entry.id) {
+        book.current=null;$('#entry-viewer').hidden=true;
+        history.replaceState(null,'',location.pathname+'#scrapbook');
+      }
+      if(book.sourceEntryId===entry.id)book.sourceEntryId=null;
+      await loadEntries();
+      toast('Scrapbook entry deleted.',async()=>{
+        const restored=await bookApi('/entries/'+entry.id+'/restore',{method:'POST'});
+        await loadEntries();openEntry(restored);toast('Scrapbook entry restored.');
+      });
+    } catch(e){button.disabled=false;error(e.message);toast(e.message);}
   }
   function showPage() {
     if (!book.current) return;
@@ -224,6 +243,7 @@
   $('#previous-entry-page').addEventListener('click',()=>{if(book.page>0){book.page--;showPage();}});
   $('#next-entry-page').addEventListener('click',()=>{if(book.current&&book.page<book.current.page_count-1){book.page++;showPage();}});
   $('#new-entry-button').addEventListener('click',()=>{clearDraft();history.replaceState(null,'',location.pathname+'#scrapbook');$('#entry-form').scrollIntoView({behavior:smooth(),block:'start'});$('#entry-title').focus({preventScroll:true});});
+  $('#delete-entry-button').addEventListener('click',()=>{if(book.current)deleteEntry(book.current,$('#delete-entry-button'));});
   $('#edit-entry-words').addEventListener('click',()=>{
     if(book.busy||!book.current)return;
     const entry=book.current;
@@ -246,6 +266,7 @@
   });
   window.addEventListener('scrapbook:open',refresh);
   window.addEventListener('scrapbook:stickers-updated',()=>{loadStickers().catch(e=>error(e.message));});
+  window.addEventListener('scrapbook:sticker-deleted',event=>{book.selected.delete(event.detail);renderPicker();});
   window.addEventListener('scrapbook:pick',async event=>{
     if(book.busy){toast('Wait for your current entry to finish.');return;}
     try {

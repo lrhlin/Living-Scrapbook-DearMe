@@ -7,10 +7,10 @@
   <meta name="description" content="Collect your stickers and words into automatically arranged scrapbook pages.">
   <title>Dear Me — My Scrapbook</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23234c40'/%3E%3Cpath d='M10 11q7-3 10 2 4-5 10-2v20q-6-3-10 1-4-4-10-1Z' fill='%23fff6e7'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/studio.css">
-  <link rel="stylesheet" href="/assets/scrapbook.css?v=handwriting2">
-  <script src="/assets/studio.js" defer></script>
-  <script src="/assets/scrapbook.js?v=handwriting2" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css?v=deletion1">
+  <link rel="stylesheet" href="/assets/scrapbook.css?v=deletion1">
+  <script src="/assets/studio.js?v=deletion1" defer></script>
+  <script src="/assets/scrapbook.js?v=deletion1" defer></script>
 </head>
 <body>
   <svg class="icon-defs" aria-hidden="true"><defs>
@@ -105,7 +105,7 @@
         <div id="entry-error" class="error-message" role="alert" hidden></div>
         <div id="entry-saving" class="progress-panel" role="status" hidden><span class="spinner"></span><div><h3>Putting your pages together.</h3><p>Arranging the text, placing your stickers, and saving the entry locally.</p></div></div>
         <section id="entry-viewer" class="entry-viewer" hidden aria-labelledby="saved-entry-title">
-          <div class="section-heading"><div><div class="eyebrow">A MOMENT, BEAUTIFULLY KEPT</div><h2 id="saved-entry-title"></h2><p id="saved-entry-summary" class="saved-entry-summary"></p></div><div class="entry-viewer-actions"><button type="button" id="handmade-copy-button" class="secondary-button">Make a handmade copy</button><button type="button" id="edit-entry-words" class="secondary-button">Edit words</button><a id="entry-download-pdf" class="secondary-button" download hidden>Download PDF</a><button type="button" id="new-entry-button" class="secondary-button">New entry</button><a id="entry-download-all" class="secondary-button" download><svg><use href="#i-download"/></svg> All pages (ZIP)</a></div></div>
+          <div class="section-heading"><div><div class="eyebrow">A MOMENT, BEAUTIFULLY KEPT</div><h2 id="saved-entry-title"></h2><p id="saved-entry-summary" class="saved-entry-summary"></p></div><div class="entry-viewer-actions"><button type="button" id="handmade-copy-button" class="secondary-button">Make a handmade copy</button><button type="button" id="delete-entry-button" class="secondary-button delete-button">Delete entry</button><button type="button" id="edit-entry-words" class="secondary-button">Edit words</button><a id="entry-download-pdf" class="secondary-button" download hidden>Download PDF</a><button type="button" id="new-entry-button" class="secondary-button">New entry</button><a id="entry-download-all" class="secondary-button" download><svg><use href="#i-download"/></svg> All pages (ZIP)</a></div></div>
           <div class="page-navigation" aria-label="Scrapbook pages"><button type="button" id="previous-entry-page">Previous page</button><span id="entry-page-number" aria-live="polite"></span><button type="button" id="next-entry-page">Next page</button></div>
           <p id="entry-handwriting-status" class="saved-entry-summary" aria-live="polite"></p><div class="scrapbook-page-stage"><div class="page-sheet"><img id="scrapbook-page-preview" alt=""><div id="entry-text-layer" class="page-text-layer"></div></div><div id="scrapbook-page-loading" class="page-render-placeholder" hidden>Opening your page…</div></div>
           <div class="entry-page-downloads"><a id="entry-page-svg" download>Download page SVG</a><a id="entry-page-png" download>Download page PNG</a></div>

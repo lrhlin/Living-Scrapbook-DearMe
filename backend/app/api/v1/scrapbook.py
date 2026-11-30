@@ -108,6 +108,20 @@ def get_entry(entry_id: str) -> dict:
     return entry
 
 
+@router.delete("/entries/{entry_id}")
+def delete_entry(entry_id: str) -> dict:
+    entry = get_entry(entry_id)
+    scrapbook.set_entry_deleted(entry_id, True)
+    return {"id": entry_id, "title": entry["title"], "deleted": True}
+
+
+@router.post("/entries/{entry_id}/restore")
+def restore_entry(entry_id: str) -> dict:
+    if not scrapbook.set_entry_deleted(entry_id, False):
+        raise HTTPException(404, "Deleted scrapbook entry not found")
+    return get_entry(entry_id)
+
+
 @router.post("/entries/{entry_id}/handmade", status_code=201)
 async def handmade_copy(entry_id: str, payload: RenderOptions | None = None) -> dict:
     get_entry(entry_id)

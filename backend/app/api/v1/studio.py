@@ -95,9 +95,14 @@ def get_job(job_id: str) -> dict:
 
 @router.get("/jobs/{job_id}/files/{filename}")
 def job_file(job_id: str, filename: str, download: bool = False) -> FileResponse:
-    get_job(job_id)
+    job = get_job(job_id)
     if filename != "original.png" and not re.fullmatch(r"(?:sticker|artwork)-[0-2]\.(?:png|svg)", filename):
         raise HTTPException(404, "Sticker file not found")
+    if filename != "original.png":
+        index = int(filename.split("-")[1].split(".")[0])
+        objects = job.get("result", {}).get("objects", [])
+        if index >= len(objects) or objects[index].get("deleted"):
+            raise HTTPException(404, "Sticker file not found")
     path = studio_jobs.job_root() / job_id / filename
     if not path.is_file():
         raise HTTPException(404, "Sticker file not found")
@@ -105,3 +110,19 @@ def job_file(job_id: str, filename: str, download: bool = False) -> FileResponse
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         "X-Content-Type-Options": "nosniff",
     })
+
+
+@router.delete("/jobs/{job_id}/stickers/{index}")
+def delete_sticker(job_id: str, index: int) -> dict:
+    try:
+        return studio_jobs.set_sticker_deleted(get_job(job_id), index, True)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from None
+
+
+@router.post("/jobs/{job_id}/stickers/{index}/restore")
+def restore_sticker(job_id: str, index: int) -> dict:
+    try:
+        return studio_jobs.set_sticker_deleted(get_job(job_id), index, False)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from None

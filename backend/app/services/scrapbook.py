@@ -62,7 +62,7 @@ def resolve_sticker(sticker_id: str) -> tuple[dict, Path]:
             objects = job.get("result", {}).get("objects", [])
             extension = "png" if index < len(objects) and objects[index].get("format") == "png" else "svg"
             path = studio_jobs.job_root() / job_id / f"sticker-{index}.{extension}"
-            if index < len(objects) and path.is_file():
+            if index < len(objects) and not objects[index].get("deleted") and path.is_file():
                 return {"id": sticker_id, "label": objects[index]["label"], "source": "Your sticker",
                         "image_url": objects[index]["image_url"]}, path
     raise ValueError("Refresh the sticker picker and select your stickers again.")
@@ -501,6 +501,20 @@ def get_entry(entry_id: str) -> dict | None:
     entry.setdefault("theme", "minimal")
     entry.setdefault("theme_label", THEMES[entry["theme"]]["label"])
     return entry
+
+
+def set_entry_deleted(entry_id: str, deleted: bool) -> bool:
+    if not re.fullmatch(ID_PATTERN, entry_id):
+        return False
+    root = storage_root()
+    source, target = root / entry_id, root / ".trash" / entry_id
+    if not deleted:
+        source, target = target, source
+    if not source.is_dir():
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+    return True
 
 
 def list_entries() -> list[dict]:
