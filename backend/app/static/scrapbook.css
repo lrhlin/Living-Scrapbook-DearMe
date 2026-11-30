@@ -13,3 +13,24 @@
 /* Refined selector cards: the mini page should read like a printed keepsake. */
 .template-option{padding:8px;border-radius:12px;gap:5px}.template-option:focus-visible{outline:3px solid #91a77f;outline-offset:2px}.template-preview{height:82px;border-radius:7px;box-shadow:0 2px 5px #3149360a}.template-preview:before{inset:5px}.template-preview i{font-size:13px}.template-preview b{left:15px;right:15px;top:28px;height:25px}.template-preview small{left:15px;right:28px;top:60px;height:2px}.template-option strong{font-size:12px}.template-option>span:last-child{font-size:10px}.preview-minimal b{background:#eef0eb;border:1px solid #dfe3da}.preview-minimal small{background:#b7c1b7;height:1px}.preview-botanical b{border-radius:45% 45% 8px 8px}.preview-botanical small{background:#9dad91;right:40px}.preview-celebration b{border-radius:50% 50% 8px 8px;background:linear-gradient(135deg,#f5dfd1 0 48%,#f8eccf 48% 100%)}.preview-celebration small{background:#cb8c70;left:24px;right:24px}.preview-travel i{left:9px;right:auto;top:8px}.preview-travel b{border:1px dashed #83a8ae;border-radius:2px;background:#e4efef}.preview-travel small{left:auto;right:14px;top:10px;width:16px;height:13px;border:1px dashed #83a8ae;background:#f6edda}.preview-cozy b{border-radius:8px;background:#f1e2da;box-shadow:0 3px 0 #fff}.preview-cozy small{left:24px;right:24px;background:#d4a99a}.preview-vintage b{border:1px solid #b6a078;border-radius:50%;background:#e9dcc1}.preview-vintage small{left:25px;right:25px;background:#9c8056;height:1px}
 @media(max-width:650px){.template-option{padding:6px}.template-preview{height:76px}.template-option strong{font-size:10px}}
+
+/* Handwritten notes and taped keepsakes. */
+@font-face{font-family:"Caveat";src:url('/assets/fonts/Caveat-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:"LXGW WenKai";src:url('/assets/fonts/LXGWWenKai-Regular.ttf') format('truetype');font-display:swap}
+.entry-writing #entry-text{font-family:"Caveat","LXGW WenKai",cursive;font-size:24px;line-height:1.6;background:#fffdf6}
+.template-preview:before{border:0;inset:0}.template-preview em{position:absolute;left:9px;top:4px;font:19px "Caveat",cursive;font-style:normal;color:#56684c;transform:rotate(-5deg)}
+.template-preview b{left:55%;right:10%;top:29px;height:39px;border:0;border-radius:2px;transform:rotate(7deg);background:#e9d9b9;box-shadow:1px 2px 1px #8d806c25}
+.template-preview small{left:9%;right:auto;top:34px;width:37%;height:26px;transform:rotate(-5deg);background:repeating-linear-gradient(0deg,#fff9e3 0 6px,#abb79d 6px 7px,#fff9e3 7px 10px);border:5px solid #fff9e3;box-shadow:1px 2px 1px #8d806c15}
+.template-preview u{position:absolute;left:62%;top:25px;width:20px;height:7px;background:#d1b58f;opacity:.65;transform:rotate(2deg)}
+.preview-botanical b{border-radius:40% 40% 2px 2px;background:#dce4cd}.preview-celebration b{background:#f0d2bd}.preview-cozy b{background:#e9d4c8;border:4px solid #fff;border-bottom-width:10px}.preview-travel b{background:#cadfdc;border:3px solid #fff}.preview-vintage b{background:#e0ceac;border:3px double #ae9370}.preview-minimal b{background:#e0e5da}.template-option strong{font-size:14px}.template-option>span:last-child{font-size:12px}.template-preview{height:88px}.template-intro{font-size:13px}
+
+/* Sticker previews use the actual cut-out artwork. */
+.template-preview b{clip-path:none;border:0;border-radius:0;box-shadow:none;background:transparent url('/api/v1/studio/examples/cat/png') center/contain no-repeat}
+.template-preview u{left:17%;top:30px;width:19px;height:6px;transform:rotate(-7deg)}
+
+/* Writing lives directly on the paper. */
+.template-preview small{border:0;box-shadow:none;background:repeating-linear-gradient(0deg,transparent 0 6px,#a4ad97 6px 7px,transparent 7px 10px)}
+.template-preview u{display:none}
+.template-preview{background-image:url('/assets/paper-texture.png');background-size:160px 210px}
+
+.handwriting-help{font-size:13px;line-height:1.6;color:#79816e;margin:-12px 0 20px}.page-sheet{position:relative;width:100%;max-width:900px}.page-sheet>img{display:block;width:100%;height:auto;box-shadow:0 6px 20px #293d291a}.page-text-layer{position:absolute;inset:0}.page-text-layer>svg{position:absolute;inset:0;width:100%;height:100%;fill:transparent;stroke:none;overflow:visible}.page-text-layer text{fill:transparent;stroke:none;cursor:text;pointer-events:all;user-select:text}.page-text-layer text::selection{fill:transparent;background:#bbd7f7aa}.handwriting-passage{padding:14px 0;border-bottom:1px solid #e2e4db}.handwriting-passage p{white-space:pre-wrap;font-size:14px;line-height:1.7;margin:8px 0}.handwriting-passage strong{font-size:14px}.handwriting-passage button{font-size:14px}

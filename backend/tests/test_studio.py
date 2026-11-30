@@ -68,6 +68,8 @@ class ProviderAndVectorTests(unittest.TestCase):
 class LocalPipelineTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
+        self.previous_handwriting=settings.handwriting_mode
+        settings.handwriting_mode="fonts"
         self.previous = settings.upload_dir
         settings.upload_dir = self.temp.name
         self.ready = patch('app.api.v1.studio.status', return_value={"providers":{
@@ -84,6 +86,7 @@ class LocalPipelineTests(unittest.IsolatedAsyncioTestCase):
         for task in list(studio_jobs._tasks):
             await task
         settings.upload_dir = self.previous
+        settings.handwriting_mode=self.previous_handwriting
         self.ready.stop()
         self.temp.cleanup()
 

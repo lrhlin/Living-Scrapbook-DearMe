@@ -1,6 +1,7 @@
 import asyncio
 from datetime import date
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -28,13 +29,23 @@ class PaginationTests(unittest.TestCase):
         lines=[]
         stickers=[]
         for page in pages:
-            bottom=0
             for block in page['blocks']:
-                self.assertGreaterEqual(block['y'],bottom)
-                bottom=block['y']+block['height']
-                self.assertLessEqual(bottom,scrapbook.BOTTOM)
+                self.assertLessEqual(block['y']+block['height'],scrapbook.BOTTOM)
                 if block['type']=='text': lines.extend(block['lines'])
                 else: stickers.extend(block['indices'])
+            bounds=[]
+            for block in page['blocks']:
+                angle=math.radians(abs(block['rotation']))
+                width=block['width']*math.cos(angle)+block['height']*math.sin(angle)
+                height=block['height']*math.cos(angle)+block['width']*math.sin(angle)
+                cx,cy=block['x']+block['width']/2,block['y']+block['height']/2
+                box=(cx-width/2,cy-height/2,cx+width/2,cy+height/2)
+                self.assertGreaterEqual(box[0],scrapbook.MARGIN)
+                self.assertLessEqual(box[2],scrapbook.PAGE_W-scrapbook.MARGIN)
+                self.assertLessEqual(box[3],scrapbook.BOTTOM)
+                for prior in bounds:
+                    self.assertFalse(box[0]<prior[2] and prior[0]<box[2] and box[1]<prior[3] and prior[1]<box[3])
+                bounds.append(box)
         self.assertEqual(' '.join(lines).split(),text.split())
         self.assertEqual(stickers,list(range(13)))
 
@@ -45,16 +56,51 @@ class PaginationTests(unittest.TestCase):
         self.assertTrue(all(scrapbook.text_width(line)<=740 for line in lines))
 
     def test_sticker_rows_do_not_interrupt_short_paragraphs(self):
-        paragraph='A small memory can make an ordinary afternoon feel special. ' * 5
+        paragraph='A small memory can make an ordinary afternoon feel special. ' * 2
         pages=scrapbook.paginate('Little things',paragraph+'\n\n'+paragraph,3)
         chunks=[block['lines'] for page in pages for block in page['blocks'] if block['type']=='text']
-        expected=scrapbook.wrap_text(paragraph,744)
-        self.assertTrue(all([line for line in chunk if line]==expected for chunk in chunks))
+        self.assertEqual(len(chunks),2)
+        self.assertTrue(all(' '.join(chunk).split()==paragraph.split() for chunk in chunks))
+
+    def test_handwritten_chinese_and_english_use_bundled_fonts(self):
+        self.assertEqual(scrapbook._font(26).getname()[0],'Caveat')
+        self.assertEqual(scrapbook._font(26,True).getname()[0],'LXGW WenKai')
+        text='今天和小猫一起，记住这些快乐的小事。'*40
+        pages=scrapbook.paginate('高兴的教授和小猫',text,2,'celebration')
+        lines=[line for page in pages for block in page['blocks'] if block['type']=='text' for line in block['lines']]
+        self.assertEqual(''.join(lines),text)
+        self.assertTrue(all(scrapbook.text_width(line)<=312 for line in lines))
+
+    def test_stickers_keep_their_silhouettes_in_every_theme(self):
+        artwork=ET.fromstring(SVG)
+        artwork.set('data-tape-x','0.2')
+        artwork.set('data-tape-y','0.1')
+        entry={'title':'Little things','text':'A memory to keep.','date':'2026-11-28','page_count':1,
+               'stickers':[{'label':'A favorite sticker'},{'label':'Another little thing'}]}
+        for theme in scrapbook.THEMES:
+            with self.subTest(theme=theme):
+                entry['theme']=theme
+                layout=scrapbook.paginate(entry['title'],entry['text'],2,theme)[0]
+                root=ET.fromstring(scrapbook.page_svg(entry,layout,0,[artwork,artwork]))
+                groups=[node for node in root.iter() if node.get('data-piece')=='sticker']
+                self.assertEqual(len(groups),2)
+                self.assertEqual(sum(child.get('data-piece')=='tape' for group in groups for child in group),1)
+                for group in groups:
+                    children=list(group)
+                    self.assertTrue(all(node.tag.rsplit('}',1)[-1] in {'svg','text'} or node.get('data-piece')=='tape' for node in children))
+                    self.assertEqual(children[0].get('preserveAspectRatio'),'xMidYMid meet')
+                    self.assertIsNone(children[0].get('clip-path'))
+                writing=[node for node in root.iter() if node.get('data-piece')=='writing']
+                self.assertTrue(writing)
+                self.assertTrue(all(child.tag.rsplit('}',1)[-1]=='text' for group in writing for child in group))
+                self.assertTrue(any(node.get('data-piece')=='paper-texture' for node in root.iter()))
 
 
 class SavedScrapbookTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp=tempfile.TemporaryDirectory()
+        self.previous_handwriting=settings.handwriting_mode
+        settings.handwriting_mode="fonts"
         self.previous=settings.upload_dir
         settings.upload_dir=self.temp.name
         self.job_id='a'*32
@@ -72,6 +118,7 @@ class SavedScrapbookTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.client.aclose()
         settings.upload_dir=self.previous
+        settings.handwriting_mode=self.previous_handwriting
         self.temp.cleanup()
 
     async def test_create_render_paginate_and_reopen_without_ai_or_source_files(self):
@@ -112,6 +159,26 @@ class SavedScrapbookTests(unittest.IsolatedAsyncioTestCase):
         listing=(await self.client.get('/api/v1/scrapbook/entries')).json()
         self.assertEqual(listing[0]['id'],entry['id'])
         self.assertEqual((await self.client.get(entry['pages'][0]['image_url'])).status_code,200)
+        copy_response=await self.client.post('/api/v1/scrapbook/entries/'+entry['id']+'/handmade')
+        self.assertEqual(copy_response.status_code,201,copy_response.text)
+        copied=copy_response.json()
+        self.assertNotEqual(copied['id'],entry['id'])
+        self.assertEqual(copied['text'],text)
+        self.assertEqual(copied['sticker_count'],2)
+        self.assertEqual(copied['layout_style'],'handmade')
+        svg=(await self.client.get(copied['pages'][0]['svg_url'])).text
+        self.assertIn('selectable-text',svg)
+        self.assertIn('<path',svg)
+        edited=await self.client.post('/api/v1/scrapbook/entries',json={
+            'title':'A new version','text':'Some revised words.','date':entry['date'],
+            'sticker_ids':[item['id'] for item in entry['stickers']], 'source_entry_id':entry['id'],
+            'handwriting':'fonts'})
+        self.assertEqual(edited.status_code,201,edited.text)
+        self.assertEqual(edited.json()['sticker_count'],2)
+        self.assertEqual(edited.json()['text'],'Some revised words.')
+        pdf=await self.client.get(edited.json()['pdf_url'])
+        self.assertEqual(pdf.status_code,200)
+        self.assertTrue(pdf.content.startswith(b'%PDF'))
 
     async def test_text_only_entry_and_validation(self):
         response=await self.client.post('/api/v1/scrapbook/entries',json={

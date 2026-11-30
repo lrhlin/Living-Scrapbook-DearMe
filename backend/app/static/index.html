@@ -8,9 +8,9 @@
   <title>Dear Me — My Scrapbook</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23234c40'/%3E%3Cpath d='M10 11q7-3 10 2 4-5 10-2v20q-6-3-10 1-4-4-10-1Z' fill='%23fff6e7'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/assets/studio.css">
-  <link rel="stylesheet" href="/assets/scrapbook.css?v=templates4">
+  <link rel="stylesheet" href="/assets/scrapbook.css?v=handwriting2">
   <script src="/assets/studio.js" defer></script>
-  <script src="/assets/scrapbook.js?v=templates4" defer></script>
+  <script src="/assets/scrapbook.js?v=handwriting2" defer></script>
 </head>
 <body>
   <svg class="icon-defs" aria-hidden="true"><defs>
@@ -48,12 +48,12 @@
               <legend id="template-heading">Choose a page style</legend>
               <p class="template-intro">Pick a look for your memory. You can change it anytime.</p>
               <div class="template-grid">
-                <button type="button" class="template-option active" data-template="minimal" aria-pressed="true"><span class="template-preview preview-minimal"><i></i><b></b><small></small></span><strong>Minimal</strong><span>Clean &amp; simple</span></button>
-                <button type="button" class="template-option" data-template="botanical" aria-pressed="false"><span class="template-preview preview-botanical"><i>❧</i><b></b><small></small></span><strong>Botanical</strong><span>Soft &amp; leafy</span></button>
-                <button type="button" class="template-option" data-template="celebration" aria-pressed="false"><span class="template-preview preview-celebration"><i>✦</i><b></b><small></small></span><strong>Celebration</strong><span>Bright &amp; festive</span></button>
-                <button type="button" class="template-option" data-template="travel" aria-pressed="false"><span class="template-preview preview-travel"><i>✈</i><b></b><small></small></span><strong>Travel</strong><span>Postcard style</span></button>
-                <button type="button" class="template-option" data-template="cozy" aria-pressed="false"><span class="template-preview preview-cozy"><i>♥</i><b></b><small></small></span><strong>Cozy</strong><span>Warm &amp; gentle</span></button>
-                <button type="button" class="template-option" data-template="vintage" aria-pressed="false"><span class="template-preview preview-vintage"><i>✿</i><b></b><small></small></span><strong>Vintage</strong><span>Classic &amp; nostalgic</span></button>
+                <button type="button" class="template-option active" data-template="minimal" aria-pressed="true"><span class="template-preview preview-minimal"><i></i><b></b><small></small><em>little moments</em><u></u></span><strong>Minimal</strong><span>Clean &amp; simple</span></button>
+                <button type="button" class="template-option" data-template="botanical" aria-pressed="false"><span class="template-preview preview-botanical"><i>❧</i><b></b><small></small><em>little moments</em><u></u></span><strong>Botanical</strong><span>Soft &amp; leafy</span></button>
+                <button type="button" class="template-option" data-template="celebration" aria-pressed="false"><span class="template-preview preview-celebration"><i>✦</i><b></b><small></small><em>little moments</em><u></u></span><strong>Celebration</strong><span>Bright &amp; festive</span></button>
+                <button type="button" class="template-option" data-template="travel" aria-pressed="false"><span class="template-preview preview-travel"><i>✈</i><b></b><small></small><em>little moments</em><u></u></span><strong>Travel</strong><span>Postcard style</span></button>
+                <button type="button" class="template-option" data-template="cozy" aria-pressed="false"><span class="template-preview preview-cozy"><i>♥</i><b></b><small></small><em>little moments</em><u></u></span><strong>Cozy</strong><span>Warm &amp; gentle</span></button>
+                <button type="button" class="template-option" data-template="vintage" aria-pressed="false"><span class="template-preview preview-vintage"><i>✿</i><b></b><small></small><em>little moments</em><u></u></span><strong>Vintage</strong><span>Classic &amp; nostalgic</span></button>
               </div>
             </fieldset>
             <label for="entry-title">Give it a title <span class="optional">optional</span></label>
@@ -85,11 +85,14 @@
               <button type="button" id="draft-entry-text" class="secondary-button draft-entry-button"><svg><use href="#i-spark"/></svg> Draft my story</button>
               <p class="entry-ai-note">You can edit the draft below before adding it to your scrapbook.</p>
             </div>
+            <label for="entry-handwriting">Page handwriting</label>
+            <select id="entry-handwriting" class="entry-mode-select"><option value="auto">OpenAI image handwriting</option><option value="fonts">Font handwriting</option></select>
+            <p id="handwriting-help" class="handwriting-help">Choosing the lettering for your page…</p>
             <label for="entry-text">Your story</label>
             <textarea id="entry-text" rows="7" maxlength="20000" placeholder="The little details. The people. How it felt…"></textarea>
             <div class="entry-text-meta"><span>Paragraphs and line breaks are welcome.</span><span id="entry-character-count">0 / 20,000</span></div>
             <button type="submit" id="entry-add" class="generate-button" disabled><svg><use href="#i-book"/></svg><span>Add</span></button>
-            <p class="entry-layout-note">Your text and selected stickers are aligned automatically. Extra content continues onto another page.</p>
+            <p class="entry-layout-note">Your words are handwritten on textured paper, with stickers tucked around them. Longer stories unfold across more pages.</p>
           </form>
           <section class="entry-picker" aria-labelledby="picker-title">
             <div class="card-heading"><h2 id="picker-title">Choose your stickers</h2><span id="selected-sticker-count" aria-live="polite">0 selected</span></div>
@@ -102,11 +105,11 @@
         <div id="entry-error" class="error-message" role="alert" hidden></div>
         <div id="entry-saving" class="progress-panel" role="status" hidden><span class="spinner"></span><div><h3>Putting your pages together.</h3><p>Arranging the text, placing your stickers, and saving the entry locally.</p></div></div>
         <section id="entry-viewer" class="entry-viewer" hidden aria-labelledby="saved-entry-title">
-          <div class="section-heading"><div><div class="eyebrow">A MOMENT, BEAUTIFULLY KEPT</div><h2 id="saved-entry-title"></h2><p id="saved-entry-summary" class="saved-entry-summary"></p></div><div class="entry-viewer-actions"><button type="button" id="new-entry-button" class="secondary-button">New entry</button><a id="entry-download-all" class="secondary-button" download><svg><use href="#i-download"/></svg> All pages (ZIP)</a></div></div>
+          <div class="section-heading"><div><div class="eyebrow">A MOMENT, BEAUTIFULLY KEPT</div><h2 id="saved-entry-title"></h2><p id="saved-entry-summary" class="saved-entry-summary"></p></div><div class="entry-viewer-actions"><button type="button" id="handmade-copy-button" class="secondary-button">Make a handmade copy</button><button type="button" id="edit-entry-words" class="secondary-button">Edit words</button><a id="entry-download-pdf" class="secondary-button" download hidden>Download PDF</a><button type="button" id="new-entry-button" class="secondary-button">New entry</button><a id="entry-download-all" class="secondary-button" download><svg><use href="#i-download"/></svg> All pages (ZIP)</a></div></div>
           <div class="page-navigation" aria-label="Scrapbook pages"><button type="button" id="previous-entry-page">Previous page</button><span id="entry-page-number" aria-live="polite"></span><button type="button" id="next-entry-page">Next page</button></div>
-          <div class="scrapbook-page-stage"><img id="scrapbook-page-preview" alt=""><div id="scrapbook-page-loading" class="page-render-placeholder" hidden>Opening your page…</div></div>
+          <p id="entry-handwriting-status" class="saved-entry-summary" aria-live="polite"></p><div class="scrapbook-page-stage"><div class="page-sheet"><img id="scrapbook-page-preview" alt=""><div id="entry-text-layer" class="page-text-layer"></div></div><div id="scrapbook-page-loading" class="page-render-placeholder" hidden>Opening your page…</div></div>
           <div class="entry-page-downloads"><a id="entry-page-svg" download>Download page SVG</a><a id="entry-page-png" download>Download page PNG</a></div>
-          <details class="entry-transcript"><summary>Read entry text</summary><p id="entry-transcript-text"></p></details>
+          <details id="handwriting-details" class="entry-transcript" hidden><summary>Handwriting passages</summary><div id="handwriting-passages"></div></details><details class="entry-transcript"><summary>Read entry text</summary><p id="entry-transcript-text"></p></details>
         </section>
         <section class="saved-entries-section" aria-labelledby="saved-entries-heading"><div class="section-heading"><div><div class="eyebrow">YOUR GROWING COLLECTION</div><h2 id="saved-entries-heading">Pages to come back to.</h2></div><span id="saved-entry-total" class="section-aside"></span></div><div id="saved-entries-grid" class="saved-entries-grid"></div><div id="saved-entries-empty" class="book-empty" hidden><svg><use href="#i-book"/></svg><h3>Your first entry starts above.</h3><p>Choose stickers, write a little text, or use both. Click Add to make your first page.</p></div></section>
       </section>

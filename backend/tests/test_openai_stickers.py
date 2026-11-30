@@ -21,6 +21,8 @@ from app.services.openai_stickers import OpenAIError, edit_image
 class RasterStickerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp=tempfile.TemporaryDirectory()
+        self.previous_handwriting=settings.handwriting_mode
+        settings.handwriting_mode="fonts"
         self.previous=settings.upload_dir
         settings.upload_dir=self.temp.name
         self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://local')
@@ -34,6 +36,7 @@ class RasterStickerTests(unittest.IsolatedAsyncioTestCase):
         await self.client.aclose()
         for task in list(studio_jobs._tasks): await task
         settings.upload_dir=self.previous
+        settings.handwriting_mode=self.previous_handwriting
         self.temp.cleanup()
 
     async def test_default_openai_job_download_and_scrapbook_export(self):
