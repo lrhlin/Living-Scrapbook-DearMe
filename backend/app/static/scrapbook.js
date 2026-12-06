@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const book={catalog:[],selected:new Map(),current:null,page:0,busy:false,loading:null,theme:'minimal',handwriting:'fonts',handwritingReady:false,sourceEntryId:null};
+  const book={catalog:[],selected:new Map(),current:null,page:0,busy:false,loading:null,theme:'minimal',handwriting:'fonts',handwritingReady:false,sourceEntryId:null,draftProvider:localStorage.getItem('dearme-draft-provider')||'auto'};
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const formatDate=value=>new Date(value+'T12:00:00').toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
   const smooth=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
@@ -35,7 +35,7 @@
     $('#draft-entry-text').disabled=busy;
     $('#entry-saving').hidden=!busy;
     $('#entry-saving h3').textContent=busy&&operation==='draft'?'Writing your draft.':'Putting your pages together.';
-    $('#entry-saving p').textContent=busy&&operation==='draft'?'Bob is shaping your phrase with the selected writing style.':book.handwriting!=='fonts'&&book.handwritingReady?'OpenAI is creating and checking the handwriting passages. Your original words will stay selectable.':'Arranging the text, placing your stickers, and saving the entry locally.';
+    $('#entry-saving p').textContent=busy&&operation==='draft'?providerNames[selectedDraftProvider()]+' is shaping your phrase with the selected writing style.':book.handwriting!=='fonts'&&book.handwritingReady?'OpenAI is creating and checking the handwriting passages. Your original words will stay selectable.':'Arranging the text, placing your stickers, and saving the entry locally.';
     updateControls();
   }
   function updateWritingMode() {
@@ -43,6 +43,15 @@
     $('#ai-writing-panel').hidden=!phraseMode;
     $('#writing-samples-panel').hidden=$('#entry-writing-style').value!=='personal';
     updateControls();
+  }
+  function selectedDraftProvider() {
+    return book.draftProvider==='auto'?state.provider:book.draftProvider;
+  }
+  function updateDraftProvider() {
+    const provider=selectedDraftProvider(),info=state.status?.providers[provider];
+    $('#entry-draft-provider').value=book.draftProvider;
+    $('#entry-draft-provider option[value="auto"]').textContent='Same as sticker maker · '+providerNames[state.provider];
+    $('#draft-provider-help').textContent=providerNames[provider]+(info?' · '+(info.text_model||info.model)+' · '+info.key_file:'');
   }
   function renderPicker() {
     const term=$('#sticker-search').value.trim().toLowerCase();
@@ -180,10 +189,11 @@
   }
   function clearDraft() {
     $('#entry-form').reset();$('#entry-date').value=today();$('#entry-handwriting').value=book.handwriting;book.sourceEntryId=null;book.selected.clear();updateWritingMode();renderPicker();
+    updateDraftProvider();
   }
   async function draftStory() {
     if (book.busy) return;
-    const phrase=$('#entry-phrase').value.trim(),style=$('#entry-writing-style').value;
+    const phrase=$('#entry-phrase').value.trim(),style=$('#entry-writing-style').value,provider=selectedDraftProvider();
     const files=style==='personal'?Array.from($('#entry-style-samples').files):[];
     if (!phrase) {error('Add a phrase or a few memory notes first.');return;}
     if (style==='personal'&&(files.length<1||files.length>5)) {error('Choose 1–5 .txt or .md samples to learn your writing style.');return;}
@@ -195,7 +205,7 @@
         throw new Error('Keep each sample under 12,000 characters and all samples under 30,000 characters.');
       }
       const draft=await bookApi('/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        phrase,style,samples,title:$('#entry-title').value,date:$('#entry-date').value,
+        phrase,style,samples,provider,title:$('#entry-title').value,date:$('#entry-date').value,
         sticker_labels:[...book.selected.values()].map(item=>item.label)
       })});
       $('#entry-text').value=draft.text;
@@ -236,6 +246,10 @@
   $('#entry-phrase').addEventListener('input',updateControls);
   $('#entry-mode').addEventListener('change',updateWritingMode);
   $('#entry-writing-style').addEventListener('change',updateWritingMode);
+  $('#entry-draft-provider').addEventListener('change',event=>{
+    book.draftProvider=event.target.value;localStorage.setItem('dearme-draft-provider',book.draftProvider);updateDraftProvider();
+  });
+  window.addEventListener('studio:provider-changed',updateDraftProvider);
   $('#draft-entry-text').addEventListener('click',draftStory);
   $('#sticker-search').addEventListener('input',renderPicker);
   $('#sticker-source').addEventListener('change',renderPicker);
@@ -280,6 +294,7 @@
   refresh();
   loadHandwriting().catch(e=>error(e.message));
   updateWritingMode();
+  updateDraftProvider();
   const requested=new URLSearchParams(location.search).get('entry');
   if (/^[a-f0-9]{32}$/.test(requested||'')) bookApi('/entries/'+requested).then(entry=>openEntry(entry,false)).catch(e=>error(e.message));
 })();

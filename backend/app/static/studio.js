@@ -63,6 +63,7 @@ function selectProvider(value) {
     option.textContent=amount===1?'1 sticker':state.provider==='openai'?amount+' variations':'Up to '+amount+' stickers';
   }
   setBusy(state.busy);
+  window.dispatchEvent(new Event('studio:provider-changed'));
 }
 function setBusy(busy) {
   state.busy=busy;

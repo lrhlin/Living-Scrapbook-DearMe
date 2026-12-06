@@ -7,10 +7,10 @@
   <meta name="description" content="Collect your stickers and words into automatically arranged scrapbook pages.">
   <title>Dear Me — My Scrapbook</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23234c40'/%3E%3Cpath d='M10 11q7-3 10 2 4-5 10-2v20q-6-3-10 1-4-4-10-1Z' fill='%23fff6e7'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/studio.css?v=deletion1">
-  <link rel="stylesheet" href="/assets/scrapbook.css?v=deletion1">
-  <script src="/assets/studio.js?v=deletion1" defer></script>
-  <script src="/assets/scrapbook.js?v=deletion1" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css?v=drafting1">
+  <link rel="stylesheet" href="/assets/scrapbook.css?v=drafting1">
+  <script src="/assets/studio.js?v=drafting1" defer></script>
+  <script src="/assets/scrapbook.js?v=drafting1" defer></script>
 </head>
 <body>
   <svg class="icon-defs" aria-hidden="true"><defs>
@@ -66,6 +66,13 @@
               <option value="phrase">I’ll give a phrase, then AI drafts it</option>
             </select>
             <div id="ai-writing-panel" class="ai-writing-panel" hidden>
+              <label for="entry-draft-provider">Story drafting AI</label>
+              <select id="entry-draft-provider">
+                <option value="auto">Same as sticker maker</option>
+                <option value="openai">OpenAI</option>
+                <option value="bob">IBM Bob</option>
+              </select>
+              <p id="draft-provider-help" class="entry-ai-note"></p>
               <label for="entry-phrase">Your phrase or notes</label>
               <textarea id="entry-phrase" rows="3" maxlength="2000" placeholder="Sunday rain, warm noodles, Dad laughing at the old story…"></textarea>
               <label for="entry-writing-style">Choose a writing style</label>
@@ -80,7 +87,7 @@
               <div id="writing-samples-panel" class="writing-samples-panel" hidden>
                 <label for="entry-style-samples">Your writing samples <span class="optional">1–5 .txt or .md files</span></label>
                 <input id="entry-style-samples" type="file" accept=".txt,.md,text/plain,text/markdown" multiple>
-                <p>Bob will learn your tone and rhythm for this draft. Samples are not saved.</p>
+                <p>Your selected AI will learn your tone and rhythm from these samples for this draft.</p>
               </div>
               <button type="button" id="draft-entry-text" class="secondary-button draft-entry-button"><svg><use href="#i-spark"/></svg> Draft my story</button>
               <p class="entry-ai-note">You can edit the draft below before adding it to your scrapbook.</p>

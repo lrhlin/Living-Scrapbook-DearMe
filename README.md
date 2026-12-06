@@ -24,7 +24,7 @@ On a new machine, run `tools/node_modules/.bin/bob chat` to review the Bob Shell
 
 You can create entries with words, stickers or both. The composer supports up to 50 stickers and 20,000 characters per entry, with local page layout.
 
-Choose Minimal, Botanical, Celebration, Travel, Cozy or Vintage for the page design. You can write your story yourself or use **Draft my story** to turn notes into editable text with Bob. Personal writing style uses 1–5 journal samples for that draft.
+Choose Minimal, Botanical, Celebration, Travel, Cozy or Vintage for the page design. You can write your story yourself or use **Draft my story** to turn notes into editable text. **Story drafting AI** defaults to **Same as sticker maker**, following the OpenAI or IBM Bob provider selected in the Studio. Choose **OpenAI** or **IBM Bob** to set drafting independently; the browser remembers this choice. OpenAI drafting uses `oaikey.txt` and **gpt-4.1-mini**, configurable through `OPENAI_TEXT_MODEL`. Personal writing style uses 1–5 journal samples with either provider.
 
 With an OpenAI key, **Page handwriting** defaults to image handwriting: OpenAI draws the title and each passage with varied pen strokes, spacing and baselines. A separate transcription check compares the image with your original words. Passages that pass use the generated ink; other passages use font handwriting. Unchanged passages are cached locally. Expand **Handwriting passages** to rewrite one passage, or choose **Edit words** to revise the text and save a new version.
 
@@ -55,9 +55,9 @@ Words → OpenAI handwriting + transcription check, or bundled fonts
 Lettering + selected stickers → local page layout → SVG / PNG / searchable PDF / ZIP
 ```
 
-FastAPI serves the local HTML, CSS and JavaScript interface, handles background sticker jobs, and stores the library and scrapbook on disk. The selected provider creates stickers; Bob handles story drafts and chapter narratives. Scrapbook SVG exports embed raster stickers as PNG data and retain Bob stickers as vector shapes.
+FastAPI serves the local HTML, CSS and JavaScript interface, handles background sticker jobs, and stores the library and scrapbook on disk. The selected provider creates stickers. Story drafts use the provider selected in the composer; chapter narratives use Bob. Scrapbook SVG exports embed raster stickers as PNG data and retain Bob stickers as vector shapes.
 
-Image handwriting uses the configured OpenAI image model, high quality, at 1536 × 1024 or 1024 × 1536. Transcription uses **gpt-4.1-mini**. Each new passage makes one image request and one transcription request; **Rewrite this passage** generates just that passage again. Reported API usage is saved with the entry's handwriting metadata. Bob continues to handle optional story drafts and SVG stickers.
+Image handwriting uses the configured OpenAI image model, high quality, at 1536 × 1024 or 1024 × 1536. Transcription uses **gpt-4.1-mini**. Each new passage makes one image request and one transcription request; **Rewrite this passage** generates just that passage again. Reported API usage is saved with the entry's handwriting metadata. Bob creates SVG stickers and can also draft stories when selected.
 
 Handwriting fonts and their Open Font Licenses are bundled in `backend/app/static/fonts`. Font lettering becomes vector paths through resvg; generated ink is embedded as transparent PNG. A selectable text layer overlays the page in the browser, SVG and PDF. The PDF combines the rendered page with invisible Unicode text; the entry transcript and ZIP also preserve the original words.
 
@@ -89,6 +89,7 @@ Copy `backend/.env.example` to `backend/.env` for overrides:
 | `OPENAI_API_KEY` | OpenAI key; defaults to reading oaikey.txt |
 | `OPENAI_KEY_FILE` | OpenAI key-file path |
 | `OPENAI_IMAGE_MODEL` | Image model; default gpt-image-2.6-sunburst |
+| `OPENAI_TEXT_MODEL` | Story drafting model; default gpt-4.1-mini |
 | `OPENAI_IMAGE_QUALITY` | Image quality; default high |
 | `OPENAI_TIMEOUT_SECONDS` | Image request timeout; default 300 seconds |
 | `HANDWRITING_MODE` | auto (default), fonts or image; auto uses images when an OpenAI key is available |

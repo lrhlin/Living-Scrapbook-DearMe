@@ -1,11 +1,15 @@
 """Writing skill for turning a short memory prompt into a scrapbook draft."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import httpx
+
 from app.core.config import settings
 from app.services.bob_client import BobError, run_bob
+from app.services.openai_stickers import OpenAIError
 
 
 STYLE_GUIDES = {
@@ -18,9 +22,36 @@ STYLE_GUIDES = {
 }
 
 
+async def run_openai(prompt: str) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=settings.openai_timeout_seconds) as client:
+            response = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": "Bearer " + settings.read_openai_key()},
+                json={"model": settings.openai_text_model, "max_completion_tokens": 2000,
+                      "response_format": {"type": "json_object"},
+                      "messages": [{"role": "system", "content": "Write an editable scrapbook story. Return JSON with title and narrative."},
+                                   {"role": "user", "content": prompt}]},
+            )
+    except httpx.TimeoutException:
+        raise OpenAIError("Drafting timed out. Try again with shorter notes.") from None
+    except httpx.HTTPError:
+        raise OpenAIError("Check your connection and try drafting again.") from None
+    if response.status_code in {401, 403}:
+        raise OpenAIError("Check your OpenAI key and text-model access, then try again.")
+    if response.status_code == 429:
+        raise OpenAIError("Check your OpenAI credit balance or wait before trying again.")
+    if response.is_error:
+        raise OpenAIError("OpenAI could not finish this draft. Try again in a moment.")
+    try:
+        return json.loads(response.json()["choices"][0]["message"]["content"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise OpenAIError("OpenAI could not finish this draft. Try again in a moment.") from None
+
+
 async def draft_story(
     *, phrase: str, style: str, samples: list[str], title: str,
-    memory_date: str, sticker_labels: list[str],
+    memory_date: str, sticker_labels: list[str], provider: str | None = None,
 ) -> dict[str, str]:
     """Generate an editable story draft; sample text is used only for this call."""
     if style not in STYLE_GUIDES:
@@ -55,13 +86,20 @@ async def draft_story(
         "suggest a short title. The narrative must be ready to edit and save."
     )
 
-    workspace_root = Path(settings.upload_dir) / "scrapbook" / "writing"
-    workspace_root.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=workspace_root) as workspace:
-        payload, _ = await run_bob(prompt, Path(workspace), images=False)
+    provider = provider or settings.sticker_provider
+    if provider == "openai":
+        payload = await run_openai(prompt)
+    elif provider == "bob":
+        workspace_root = Path(settings.upload_dir) / "scrapbook" / "writing"
+        workspace_root.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=workspace_root) as workspace:
+            payload, _ = await run_bob(prompt, Path(workspace), images=False)
+    else:
+        raise ValueError("Choose OpenAI or IBM Bob for your draft.")
     narrative = payload.get("narrative")
     if not isinstance(narrative, str) or not narrative.strip():
-        raise BobError("Bob returned an empty writing draft. Try a little more detail.")
+        error = OpenAIError if provider == "openai" else BobError
+        raise error("The writing draft was empty. Try a little more detail.")
     generated_title = payload.get("title")
     return {
         "title": title.strip() or (generated_title.strip() if isinstance(generated_title, str) else ""),

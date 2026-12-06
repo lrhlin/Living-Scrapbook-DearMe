@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     openai_key_file: str = str(PROJECT_ROOT / "oaikey.txt")
     openai_image_model: str = "gpt-image-2.6-sunburst"
     openai_image_quality: str = "high"
+    openai_text_model: str = "gpt-4.1-mini"
     openai_timeout_seconds: int = 300
     handwriting_mode: Literal["auto", "fonts", "image"] = "auto"
     openai_handwriting_check_model: str = "gpt-4.1-mini"

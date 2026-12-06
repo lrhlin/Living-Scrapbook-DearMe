@@ -244,7 +244,7 @@ class SavedScrapbookTests(unittest.IsolatedAsyncioTestCase):
                 with self.subTest(style=style):
                     samples=['A quiet morning. Tea by the window.'] if style=='personal' else []
                     response=await self.client.post('/api/v1/scrapbook/draft',json={
-                        'phrase':'Sunday rain, warm noodles','style':style,'samples':samples,
+                        'phrase':'Sunday rain, warm noodles','style':style,'samples':samples,'provider':'bob',
                         'date':'2026-11-23','sticker_labels':['Noodles'],
                     })
                     self.assertEqual(response.status_code,200,response.text)
@@ -252,7 +252,7 @@ class SavedScrapbookTests(unittest.IsolatedAsyncioTestCase):
                     self.assertFalse(provider.await_args.kwargs['images'])
             self.assertEqual(provider.await_count,6)
             invalid=await self.client.post('/api/v1/scrapbook/draft',json={
-                'phrase':'Sunday rain','style':'personal','samples':[],
+                'phrase':'Sunday rain','style':'personal','samples':[],'provider':'bob',
             })
             self.assertEqual(invalid.status_code,400)
             self.assertEqual(provider.await_count,6)

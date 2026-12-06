@@ -25,7 +25,8 @@ def status() -> dict:
         "default_provider": settings.sticker_provider,
         "providers": {
             "openai": {"name": "OpenAI", "ready": bool(settings.read_openai_key()),
-                       "format": "PNG", "model": settings.openai_image_model, "key_file": "oaikey.txt"},
+                       "format": "PNG", "model": settings.openai_image_model,
+                       "text_model": settings.openai_text_model, "key_file": "oaikey.txt"},
             "bob": {"name": "IBM Bob", "ready": bob_ready,
                     "format": "SVG + PNG", "model": "Bob Shell · Agent mode", "key_file": "bobkey.txt"},
         },

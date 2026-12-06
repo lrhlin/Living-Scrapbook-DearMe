@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.core.config import settings
 from app.services import scrapbook, scrapbook_writer
 from app.services.bob_client import BobError, cli_path
+from app.services.openai_stickers import OpenAIError
 from app.services.svg_stickers import SVGError
 
 router = APIRouter(prefix="/scrapbook", tags=["scrapbook"])
@@ -40,6 +41,7 @@ class WritingDraftRequest(BaseModel):
     date: CalendarDate | None = None
     sticker_labels: list[str] = Field(default_factory=list, max_length=50)
     samples: list[str] = Field(default_factory=list, max_length=5)
+    provider: Literal["openai", "bob"] | None = None
 
     @field_validator("phrase")
     @classmethod
@@ -67,7 +69,10 @@ def stickers() -> list[dict]:
 
 @router.post("/draft")
 async def create_writing_draft(payload: WritingDraftRequest) -> dict[str, str]:
-    if not settings.read_bob_key() or not cli_path():
+    provider = payload.provider or settings.sticker_provider
+    if provider == "openai" and not settings.read_openai_key():
+        raise HTTPException(503, "Add your OpenAI key to oaikey.txt before drafting text.")
+    if provider == "bob" and (not settings.read_bob_key() or not cli_path()):
         raise HTTPException(503, "Add your IBM Bob key and finish Bob Shell setup before drafting text.")
     try:
         return await scrapbook_writer.draft_story(
@@ -77,10 +82,11 @@ async def create_writing_draft(payload: WritingDraftRequest) -> dict[str, str]:
             title=payload.title,
             memory_date=payload.date.isoformat() if payload.date else "",
             sticker_labels=payload.sticker_labels,
+            provider=provider,
         )
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from None
-    except BobError as exc:
+    except (BobError, OpenAIError) as exc:
         raise HTTPException(503, str(exc)) from None
 
 
