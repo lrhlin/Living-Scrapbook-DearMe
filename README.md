@@ -32,7 +32,7 @@ Without an OpenAI key, pages use Caveat for English handwriting and LXGW WenKai 
 
 Saved entries appear under **Pages to come back to**. Open one to browse its pages, select the original text, download a searchable PDF, download a page as SVG or PNG, or download the complete entry as a ZIP. Each entry keeps its text, sticker snapshots and exports in `backend/uploads/scrapbook`. Handwriting images and transcription results are cached in `backend/uploads/handwriting`.
 
-Use **Delete** on a saved entry card or **Delete entry** in its page viewer to remove it. In **My sticker library**, use **Delete sticker** to remove an individual sticker. The notification offers **Undo** for 12 seconds. Saved pages keep their sticker snapshots. Deleted entries are retained in `backend/uploads/scrapbook/.trash`; deleted stickers are marked in their generation's `job.json`, with artwork retained for restoration.
+Use **Delete** on a saved entry card or **Delete entry** in its page viewer to remove it. Scrapbook-entry deletion offers **Undo** for 12 seconds and retains the entry in `backend/uploads/scrapbook/.trash`. In **My sticker library**, use **Edit name** to rename a sticker, or **Delete sticker** to permanently remove its artwork and preview files. Deleting the last sticker from a photo also removes that generation folder and its reference photo. Saved pages keep their sticker snapshots.
 
 Use **Use in scrapbook** in the Studio or sticker library to select a sticker for your next entry. The composer also includes sticker search and filters for your creations and samples.
 

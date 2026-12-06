@@ -77,7 +77,9 @@
     updateControls();
   }
   async function loadStickers() {
-    book.catalog=await bookApi('/stickers');renderPicker();
+    book.catalog=await bookApi('/stickers');
+    for(const item of book.catalog)if(book.selected.has(item.id))book.selected.set(item.id,item);
+    renderPicker();
   }
   async function loadHandwriting() {
     const status=await bookApi('/handwriting');

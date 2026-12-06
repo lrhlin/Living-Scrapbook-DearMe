@@ -4,12 +4,24 @@ import re
 import shutil
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, field_validator
 from app.core.config import PROJECT_ROOT, settings
 from app.services.bob_client import BobError, cli_path
 from app.services.object_extractor import STYLES
 from app.services import studio_jobs
 
 router = APIRouter(prefix="/studio", tags=["studio"])
+
+
+class StickerRename(BaseModel):
+    label: str = Field(min_length=1, max_length=80)
+
+    @field_validator("label", mode="before")
+    @classmethod
+    def trim_label(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 EXAMPLES = {
     "cat": {"title": "A familiar face", "subject": "Cat head only", "credit": "Donald Teel / Unsplash", "source": "https://unsplash.com/photos/a-close-up-of-a-tabby-cats-face-TgY5w9lpqDE", "extension": "jpg"},
     "tree": {"title": "A little holiday magic", "subject": "Christmas tree", "credit": "BrunoZ / PurePNG", "source": "https://purepng.com/photo/28503/nature-christmas-tree-traditional", "extension": "png"},
@@ -116,14 +128,14 @@ def job_file(job_id: str, filename: str, download: bool = False) -> FileResponse
 @router.delete("/jobs/{job_id}/stickers/{index}")
 def delete_sticker(job_id: str, index: int) -> dict:
     try:
-        return studio_jobs.set_sticker_deleted(get_job(job_id), index, True)
+        return studio_jobs.delete_sticker(get_job(job_id), index)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from None
 
 
-@router.post("/jobs/{job_id}/stickers/{index}/restore")
-def restore_sticker(job_id: str, index: int) -> dict:
+@router.patch("/jobs/{job_id}/stickers/{index}")
+def rename_sticker(job_id: str, index: int, payload: StickerRename) -> dict:
     try:
-        return studio_jobs.set_sticker_deleted(get_job(job_id), index, False)
+        return studio_jobs.rename_sticker(get_job(job_id), index, payload.label)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from None

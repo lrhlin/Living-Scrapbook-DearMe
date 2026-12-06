@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 import json
 from pathlib import Path
+import shutil
 from uuid import uuid4
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -55,13 +56,29 @@ def list_jobs() -> list[dict]:
     return jobs
 
 
-def set_sticker_deleted(job: dict, index: int, deleted: bool) -> dict:
+def delete_sticker(job: dict, index: int) -> dict:
     objects = job.get("result", {}).get("objects", [])
     if job["status"] != "done" or not 0 <= index < len(objects):
         raise ValueError("Sticker not found")
-    objects[index]["deleted"] = deleted
+    folder = job_root() / job["id"]
+    for prefix in ("sticker", "artwork"):
+        for extension in ("png", "svg"):
+            (folder / f"{prefix}-{index}.{extension}").unlink(missing_ok=True)
+    objects[index]["deleted"] = True
+    if all(item.get("deleted") for item in objects):
+        shutil.rmtree(folder)
+    else:
+        _save(job)
+    return {"id": f"job:{job['id']}:{index}", "label": objects[index]["label"], "deleted": True}
+
+
+def rename_sticker(job: dict, index: int, label: str) -> dict:
+    objects = job.get("result", {}).get("objects", [])
+    if job["status"] != "done" or not 0 <= index < len(objects) or objects[index].get("deleted"):
+        raise ValueError("Sticker not found")
+    objects[index]["label"] = label
     _save(job)
-    return {"id": f"job:{job['id']}:{index}", "label": objects[index]["label"], "deleted": deleted}
+    return {"id": f"job:{job['id']}:{index}", "label": label}
 
 
 def normalize_image(content: bytes, destination: Path) -> None:

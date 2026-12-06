@@ -105,6 +105,34 @@ function download(url,label,filename) {
   const separator=url.includes('?')?'&':'?';
   return el('a',{href:url+separator+'download=true',download:filename},[icon('download'),el('span',{text:label})]);
 }
+function stickerNameEditor(sticker,stickerId) {
+  const edit=el('button',{type:'button',class:'secondary-button',text:'Edit name','aria-label':'Edit name of '+sticker.label});
+  const input=el('input',{type:'text',name:'label',value:sticker.label,maxlength:'80',required:'','aria-label':'Sticker name'});
+  const save=el('button',{type:'submit',class:'secondary-button',text:'Save name'});
+  const cancel=el('button',{type:'button',class:'secondary-button',text:'Cancel'});
+  const message=el('p',{class:'rename-error',role:'alert'});
+  const form=el('form',{class:'sticker-name-form'},[input,el('div',{},[save,cancel]),message]);
+  form.hidden=true;
+  const close=()=>{input.value=sticker.label;form.hidden=true;edit.hidden=false;message.textContent='';};
+  edit.addEventListener('click',()=>{edit.hidden=true;form.hidden=false;input.focus();input.select();});
+  cancel.addEventListener('click',close);
+  input.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();edit.focus();}});
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!input.value.trim()){message.textContent='Give this sticker a name.';input.focus();return;}
+    save.disabled=true;cancel.disabled=true;message.textContent='';
+    const [,jobId,index]=stickerId.split(':');
+    try {
+      const updated=await api('/jobs/'+jobId+'/stickers/'+index,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:input.value.trim()})});
+      for(const card of document.querySelectorAll('[data-sticker-id]'))if(card.dataset.stickerId===stickerId){
+        card.querySelector('h3').textContent=updated.label;card.querySelector('img').alt=updated.label;
+      }
+      await loadLibrary();toast('Sticker name saved.');
+    } catch(error){message.textContent=error.message;}
+    finally{save.disabled=false;cancel.disabled=false;}
+  });
+  return el('div',{class:'sticker-name-editor'},[edit,form]);
+}
 function stickerCard(sticker,options={}) {
   const image=el('img',{src:sticker.image_url,alt:sticker.label,loading:'lazy'});
   const info=el('div',{class:'result-info'});
@@ -121,8 +149,10 @@ function stickerCard(sticker,options={}) {
     info.append(use);
   }
   if (options.jobId) {
+    info.append(stickerNameEditor(sticker,options.stickerId));
     const remove=el('button',{type:'button',class:'delete-button',text:'Delete sticker','aria-label':'Delete sticker '+sticker.label});
     remove.addEventListener('click',async()=>{
+      if(!confirm('Permanently delete “'+sticker.label+'” and its files?'))return;
       remove.disabled=true;
       const index=options.stickerId.split(':')[2],path='/jobs/'+options.jobId+'/stickers/'+index;
       try {
@@ -130,9 +160,7 @@ function stickerCard(sticker,options={}) {
         for(const card of document.querySelectorAll('[data-sticker-id]'))if(card.dataset.stickerId===options.stickerId)card.remove();
         window.dispatchEvent(new CustomEvent('scrapbook:sticker-deleted',{detail:options.stickerId}));
         await loadLibrary();
-        toast('Sticker deleted.',async()=>{
-          await api(path+'/restore',{method:'POST'});await loadLibrary();toast('Sticker restored.');
-        });
+        toast('Sticker and files deleted.');
       } catch(error){remove.disabled=false;toast(error.message);}
     });
     info.append(remove);
